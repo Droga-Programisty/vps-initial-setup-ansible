@@ -1,0 +1,8 @@
+# Directory for variables that apply to all hosts in the inventory
+---
+# ==> User creation
+# The username for the new administrative user
+new_admin_user: admin
+# The local path to the public SSH key that will be granted access
+# Adjust to your ssh public key on a local machine
+local_ssh_key_path: "{{ lookup('env', 'HOME') }}/.ssh/id_rsa.pub"

@@ -1,0 +1,8 @@
+---
+all:
+  hosts:
+    vps:
+      # Replace with your VPS IP address
+      ansible_host: YOUR_SERVER_IP
+      # Replace with the user you will connect with
+      ansible_user: root

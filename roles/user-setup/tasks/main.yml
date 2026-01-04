@@ -1,0 +1,42 @@
+---
+- name: Check if the admin user already exists
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ new_admin_user }}"
+  register: user_check
+  become: false
+  ignore_errors: true # This is expected to fail if the user does not exist
+
+# The following block of tasks will only run if the getent check above
+# failed, which indicates that the user does not exist yet.
+- name: Create and configure the new admin user
+  block:
+    - name: Create the new admin user
+      ansible.builtin.user:
+        name: "{{ new_admin_user }}"
+        state: present
+        shell: /bin/bash
+        create_home: true
+        comment: "Administrator"
+
+    - name: Add the new user to the 'sudo' group
+      ansible.builtin.user:
+        name: "{{ new_admin_user }}"
+        groups: sudo
+        append: true
+
+    - name: Allow new admin user to run sudo without a password
+      ansible.builtin.copy:
+        dest: "/etc/sudoers.d/90-{{ new_admin_user }}-nopasswd"
+        content: "{{ new_admin_user }} ALL=(ALL) NOPASSWD: ALL"
+        mode: '0440'
+        validate: 'visudo -cf %s'
+
+    - name: Set up authorized keys for the new user
+      ansible.posix.authorized_key:
+        user: "{{ new_admin_user }}"
+        state: present
+        key: "{{ lookup('file', local_ssh_key_path) }}"
+        manage_dir: true
+        path: "/home/{{ new_admin_user }}/.ssh/authorized_keys"
+  when: user_check.failed
