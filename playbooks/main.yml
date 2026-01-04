@@ -1,0 +1,30 @@
+---
+# Play 1: Bootstrap the admin user.
+# This play runs as the initial root user to create our new admin user
+# and grant it passwordless sudo. It will be skipped if the root user
+# cannot log in, allowing the playbook to be re-runnable.
+- name: Bootstrap Admin User
+  hosts: vps
+  remote_user: root
+  ignore_unreachable: true
+  become: false
+
+  tasks:
+    - name: Ensure admin user and sudo rights are set up
+      block:
+        - name: Run user-setup role
+          ansible.builtin.include_role:
+            name: user-setup
+
+# Play 2: Harden and configure the server.
+# This play runs as the new admin user and performs the main configuration.
+# It will always run, and because it uses 'become', it can perform all
+# administrative tasks.
+- name: Harden and Configure Server
+  hosts: vps
+  # Connect as the new admin user defined in 'inventory/group_vars/all.yml'
+  remote_user: "{{ new_admin_user }}"
+  become: true
+
+  roles:
+    - ssh-hardening

@@ -1,0 +1,32 @@
+---
+- name: Harden SSH configuration
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: "{{ item.regexp }}"
+    line: "{{ item.line }}"
+    state: present
+    validate: 'sshd -t -f %s'
+  loop:
+    - { regexp: '^#?PasswordAuthentication', line: 'PasswordAuthentication no' }
+    - { regexp: '^#?PermitRootLogin', line: 'PermitRootLogin no' }
+    - { regexp: '^#?ChallengeResponseAuthentication', line: 'ChallengeResponseAuthentication no' }
+  notify: Restart sshd
+
+- name: Install UFW (Uncomplicated Firewall)
+  ansible.builtin.apt:
+    name: ufw
+    state: present
+
+- name: Allow SSH connections through UFW
+  community.general.ufw:
+    rule: allow
+    name: OpenSSH
+
+- name: Deny all other incoming traffic by default
+  community.general.ufw:
+    policy: deny
+    direction: incoming
+
+- name: Enable UFW
+  community.general.ufw:
+    state: enabled
